@@ -5,5 +5,8 @@ www/
 *.keystore
 *.jks
 
+# iç dokümantasyon: depo herkese açık olduğu için yalnızca yerelde tutulur
+docs/
+
 # eski kopya, depoya alınmadı
 ozel-egitim-takip.html
