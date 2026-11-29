@@ -8,5 +8,12 @@ www/
 # iç dokümantasyon: depo herkese açık olduğu için yalnızca yerelde tutulur
 docs/
 
+# sunucu kodu ve yerel test verisi: depoya alınmaz
+basamak-server/
+*.db
+*.db-wal
+*.db-shm
+.secret
+
 # eski kopya, depoya alınmadı
 ozel-egitim-takip.html

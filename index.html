@@ -1253,7 +1253,8 @@ async function cdAuth(kind){var f=V.cf||{},em=(f.em||"").trim().toLowerCase(),pw
  V.cb=1;R();
  try{var r=await cdApi("/auth/"+(kind=="reg"?"register":"login"),{method:"POST",body:{email:em,pw:pw,name:(S.prof&&S.prof.name)||""}});
   CLDS.tok=r.token;CLDS.email=em;CLDS.last=0;CLDS.hs={};CLDS.dirty={};CLDS.gone={};CLDS.setU=0;CLDS.setD=0;CLDS.st="";CLDS.at=0;
-  S.kids.forEach(function(k){var id=String(k.id);if(!k.upd)k.upd=Date.now();CLDS.hs[id]=cdKS(k);CLDS.dirty[id]=1});CLDS.hset=JSON.stringify(cdSet());
+  /* Girişte zaman damgası olmayan yerel kayıt (ör. eski yedekten) buluttaki aynı öğrenciyi ezmesin: upd=1 → bulut kazanır */
+  S.kids.forEach(function(k){var id=String(k.id);if(!k.upd)k.upd=kind=="reg"?Date.now():1;CLDS.hs[id]=cdKS(k);CLDS.dirty[id]=1});CLDS.hset=JSON.stringify(cdSet());
   V.cf={};V.cm="";V.cb=0;cdSv();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}R();cdSync()}
  catch(e){V.cb=0;V.cm=e&&e.code==401?"E-posta veya şifre hatalı.":e&&e.code==409?"Bu e-posta ile zaten hesap var. Giriş yapmayı dene.":e&&e.code==400?"Bilgileri kontrol et: "+e.message:"Sunucuya ulaşılamadı. İnternetini kontrol et.";R()}}
 function cdOut(){CLDS.tok="";CLDS.hs={};CLDS.dirty={};CLDS.gone={};CLDS.st="";cdSv();V.cm="Çıkış yaptın. Veriler bu cihazda kaldı.";V.co=0}
