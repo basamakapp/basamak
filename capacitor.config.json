@@ -1,0 +1,8 @@
+{
+  "appId": "com.basamakapp.app",
+  "appName": "Basamak",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#ffffff"
+  }
+}

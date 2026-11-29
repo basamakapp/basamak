@@ -1,0 +1,9 @@
+node_modules/
+www/
+*.zip
+.env
+*.keystore
+*.jks
+
+# eski kopya, depoya alınmadı
+ozel-egitim-takip.html
