@@ -1194,6 +1194,88 @@ var profVg=profV;profV=function(){var o=profVg(),i=o.indexOf("<div class=pg>");i
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=g_pinset],[data-a=g_pof],[data-a=g_pofy],[data-a=g_pofn]");if(!el)return;var a=el.dataset.a;V.pm="";
  if(a=="g_pinset"){V.s="pinset";V.pin="";V.pin1="";V.perr=""}else if(a=="g_pof")V.pof=1;else if(a=="g_pofn")V.pof=0;else if(a=="g_pofy"){delete S.prof.pin;V.pof=0;V.pm="PIN kaldırıldı.";save()}
  R();e.stopPropagation()},true);
+/* ===== Bulut hesabı ve öğrenci bazlı eşitleme ===== */
+var CLOUD_URL="";
+var CLK="oet-cld",CLDS={url:"",tok:"",email:"",last:0,dirty:{},gone:{},setU:0,setD:0,hs:{},hset:"",st:"",at:0};
+try{var cdj=localStorage.getItem(CLK);if(cdj)CLDS=Object.assign(CLDS,JSON.parse(cdj))}catch(e){}
+function cdSv(){try{localStorage.setItem(CLK,JSON.stringify(CLDS))}catch(e){}}
+function cdOn(){return !!(CLOUD_URL||CLDS.url)}
+function cdIn(){return !!CLDS.tok}
+function cdUrl(){return String(CLDS.url||CLOUD_URL).replace(/\/+$/,"")}
+var CDX={upd:1,phash:1,psent:1,thash:1,tupd:1,tmem:1};
+function cdKS(k){return JSON.stringify(k,function(n,v){return(this===k&&CDX[n])?undefined:v})}
+function cdSet(){var o={};for(var n in S){if(n!="kids"&&n!="prof"&&n!="lastBk")o[n]=S[n]}return o}
+function cdFind(id){for(var i=0;i<S.kids.length;i++)if(String(S.kids[i].id)==id)return i;return -1}
+function cdScan(){if(!cdIn())return;var now=Date.now(),seen={},ch=0;
+ S.kids.forEach(function(k){var id=String(k.id);seen[id]=1;var h=cdKS(k);if(CLDS.hs[id]!==h){CLDS.hs[id]=h;k.upd=now;CLDS.dirty[id]=1;delete CLDS.gone[id];ch=1}});
+ for(var id in CLDS.hs){if(!seen[id]){delete CLDS.hs[id];delete CLDS.dirty[id];CLDS.gone[id]=now;ch=1}}
+ var hs=JSON.stringify(cdSet());if(CLDS.hset!==hs){CLDS.hset=hs;CLDS.setU=now;CLDS.setD=1;ch=1}
+ if(ch){cdSv();cdQ()}}
+var cdT=null,cdBusy=false;
+function cdQ(){if(!cdIn())return;clearTimeout(cdT);cdT=setTimeout(cdSync,3000)}
+function cdApi(p,o){o=o||{};var ac=new AbortController(),t=setTimeout(function(){ac.abort()},15000);
+ var h={"Content-Type":"application/json"};if(CLDS.tok)h.Authorization="Bearer "+CLDS.tok;
+ return fetch(cdUrl()+p,{method:o.method||"GET",headers:h,body:o.body?JSON.stringify(o.body):undefined,signal:ac.signal}).then(function(r){clearTimeout(t);return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||("HTTP "+r.status));e.code=r.status;throw e}return j})},function(e){clearTimeout(t);throw e})}
+function cdTyping(){var a=document.activeElement;return a&&(a.tagName=="INPUT"||a.tagName=="TEXTAREA"||a.tagName=="SELECT")}
+function cdUi(){if(V.s=="prof"&&!cdTyping())R()}
+function cdMerge(r){var chg=0;
+ (r.kids||[]).forEach(function(x){var id=String(x.id),i=cdFind(id),d;try{d=JSON.parse(x.d)}catch(e){return}
+  if(i<0){if(CLDS.gone[id]&&CLDS.gone[id]>=x.upd)return;d.upd=x.upd;S.kids.push(d);CLDS.hs[id]=cdKS(d);chg=1}
+  else if(x.upd>(S.kids[i].upd||0)){d.upd=x.upd;S.kids[i]=d;CLDS.hs[id]=cdKS(d);delete CLDS.dirty[id];chg=1}});
+ (r.gone||[]).forEach(function(x){var id=String(x.id),i=cdFind(id);if(i>=0&&x.upd>(S.kids[i].upd||0)){S.kids.splice(i,1);delete CLDS.hs[id];delete CLDS.dirty[id];chg=1}});
+ if(r.set){if(r.set.upd>CLDS.setU){try{var d2=JSON.parse(r.set.d);for(var n in d2)S[n]=d2[n];CLDS.setU=r.set.upd;CLDS.hset=JSON.stringify(cdSet());CLDS.setD=0;chg=1}catch(e){}}}
+ else if(!CLDS.setD){CLDS.setD=1}
+ if(chg){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{migAll()}catch(e){}if(V.c&&cdFind(String(V.c))<0&&V.s!="list"&&V.s!="prof"){V.s="list";V.c=null}if(!cdTyping())R()}}
+async function cdSync(){if(!cdIn()||cdBusy)return;
+ if(navigator.onLine===false){CLDS.st="off";cdSv();cdUi();return}
+ cdBusy=true;CLDS.st="run";cdUi();
+ try{var r=await cdApi("/sync?since="+CLDS.last);cdMerge(r);
+  var b={kids:[],gone:[],set:null},ids=Object.keys(CLDS.dirty);
+  ids.forEach(function(id){var i=cdFind(id);if(i>=0)b.kids.push({id:id,upd:S.kids[i].upd||Date.now(),d:cdKS(S.kids[i])})});
+  Object.keys(CLDS.gone).forEach(function(id){b.gone.push({id:id,upd:CLDS.gone[id]})});
+  if(CLDS.setD)b.set={upd:CLDS.setU||Date.now(),d:JSON.stringify(cdSet())};
+  if(b.kids.length||b.gone.length||b.set){await cdApi("/sync",{method:"POST",body:b});
+   b.kids.forEach(function(x){delete CLDS.dirty[x.id]});b.gone.forEach(function(x){delete CLDS.gone[x.id]});if(b.set){CLDS.setD=0;if(!CLDS.setU)CLDS.setU=b.set.upd}}
+  CLDS.last=r.now||CLDS.last;CLDS.at=Date.now();CLDS.st="ok"}
+ catch(e){if(e&&e.code==401){CLDS.tok="";CLDS.st="exp"}else CLDS.st="err"}
+ cdBusy=false;cdSv();cdUi()}
+function cdStat(){var n=Object.keys(CLDS.dirty).length+Object.keys(CLDS.gone).length+(CLDS.setD?1:0),t="";
+ if(CLDS.at){var d=new Date(CLDS.at);t=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+ if(CLDS.st=="run")return"Eşitleniyor…";
+ if(CLDS.st=="exp")return"Oturum süresi doldu. Tekrar giriş yap.";
+ if(CLDS.st=="off"||CLDS.st=="err")return(CLDS.st=="off"?"Çevrimdışı":"Sunucuya ulaşılamadı")+". Değişiklikler bu cihazda kayıtlı"+(n?" ("+n+" bekliyor)":"")+", bağlantı gelince eşitlenecek.";
+ return t?(n?n+" değişiklik bekliyor · son eşitleme "+t:"Eşitlendi · "+t):"Henüz eşitlenmedi."}
+V.cf=V.cf||{};
+async function cdAuth(kind){var f=V.cf||{},em=(f.em||"").trim().toLowerCase(),pw=f.pw||"";V.cm="";
+ if(!/^\S+@\S+\.\S+$/.test(em)){V.cm="Geçerli bir e-posta yaz.";R();return}
+ if(kind=="rst"){try{await cdApi("/auth/reset",{method:"POST",body:{email:em}});V.cm="Hesap varsa şifre sıfırlama bağlantısı e-postana gönderildi."}catch(e){V.cm="Sunucuya ulaşılamadı. Biraz sonra tekrar dene."}R();return}
+ if(pw.length<8){V.cm="Şifre en az 8 karakter olmalı.";R();return}
+ V.cb=1;R();
+ try{var r=await cdApi("/auth/"+(kind=="reg"?"register":"login"),{method:"POST",body:{email:em,pw:pw,name:(S.prof&&S.prof.name)||""}});
+  CLDS.tok=r.token;CLDS.email=em;CLDS.last=0;CLDS.hs={};CLDS.dirty={};CLDS.gone={};CLDS.setU=0;CLDS.setD=0;CLDS.st="";CLDS.at=0;
+  S.kids.forEach(function(k){var id=String(k.id);if(!k.upd)k.upd=Date.now();CLDS.hs[id]=cdKS(k);CLDS.dirty[id]=1});CLDS.hset=JSON.stringify(cdSet());
+  V.cf={};V.cm="";V.cb=0;cdSv();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}R();cdSync()}
+ catch(e){V.cb=0;V.cm=e&&e.code==401?"E-posta veya şifre hatalı.":e&&e.code==409?"Bu e-posta ile zaten hesap var. Giriş yapmayı dene.":e&&e.code==400?"Bilgileri kontrol et: "+e.message:"Sunucuya ulaşılamadı. İnternetini kontrol et.";R()}}
+function cdOut(){CLDS.tok="";CLDS.hs={};CLDS.dirty={};CLDS.gone={};CLDS.st="";cdSv();V.cm="Çıkış yaptın. Veriler bu cihazda kaldı.";V.co=0}
+var savC0=save;save=function(){cdScan();savC0()};
+document.addEventListener("input",function(e){var t=e.target;if(t&&t.dataset&&t.dataset.cf){V.cf=V.cf||{};V.cf[t.dataset.cf]=t.value}},true);
+document.addEventListener("click",function(e){var el=e.target.closest("[data-a^=c_]");if(!el)return;var a=el.dataset.a;e.stopPropagation();
+ if(a=="c_login")cdAuth("login");else if(a=="c_reg")cdAuth("reg");else if(a=="c_rst")cdAuth("rst");
+ else if(a=="c_sync"){clearTimeout(cdT);cdSync()}
+ else if(a=="c_out"){if(V.co){cdOut();R()}else{V.co=1;R()}}
+ else if(a=="c_outn"){V.co=0;R()}},true);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&cdIn())cdSync()});
+window.addEventListener("online",function(){if(cdIn())cdSync()});
+var profVc=profV;profV=function(){var o=profVc();if(!cdOn())return o;var f=V.cf||{},h="<h2>Bulut hesabı</h2><div class=card>";
+ if(cdIn()){h+="<p style=\"margin:0\"><b>"+E(CLDS.email)+"</b></p><p class=mut style=\"font-size:.88rem;margin:6px 0 10px\">Verilerin Türkiye’deki sunucuya otomatik yedeklenir.</p><p class=note style=\"margin:0 0 10px\">"+E(cdStat())+"</p>"+
+  (V.cm?"<p class=note style=\"margin:0 0 10px\">"+E(V.cm)+"</p>":"")+
+  "<p style=\"display:flex;gap:8px;flex-wrap:wrap;margin:0\"><button class=p data-a=c_sync>Şimdi eşitle</button>"+(V.co?"<button class=p data-a=c_out>Evet, çıkış yap</button><button data-a=c_outn>Vazgeç</button>":"<button data-a=c_out>Çıkış yap</button>")+"</p>"+(V.co?"<p class=mut style=\"font-size:.8rem;margin:8px 0 0\">Çıkınca veriler bu cihazda kalır ama sunucuyla eşitlenmez.</p>":"")}
+ else{h+="<p class=mut style=\"margin:0 0 4px;font-size:.88rem\">Hesap aç: verilerin otomatik yedeklensin, telefon değişirse kaybolmasın.</p>"+
+  (V.cm?"<p class=note style=\"margin:8px 0 0\">"+E(V.cm)+"</p>":"")+
+  "<label class=f>E-posta</label><input type=email autocomplete=email data-cf=em value=\""+E(f.em||"")+"\"><label class=f>Şifre (en az 8 karakter)</label><input type=password autocomplete=current-password data-cf=pw value=\""+E(f.pw||"")+"\">"+
+  "<p style=\"display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0\"><button class=p data-a=c_login"+(V.cb?" disabled":"")+">Giriş yap</button><button data-a=c_reg"+(V.cb?" disabled":"")+">Hesap aç</button><button data-a=c_rst>Şifremi unuttum</button></p>"}
+ h+="</div>";var i=o.indexOf("<h2>Hesap ve güvenlik</h2>"),j=i<0?-1:o.indexOf("<h2>",i+10);if(j<0)j=o.lastIndexOf("</div>");return o.slice(0,j)+h+o.slice(j)};
+if(cdIn())setTimeout(cdSync,1500);
 var R0=R;R=function(){var ap=document.getElementById("app");
  if(ROLE!="parent"&&ROLE!="boot"){var gt=gateV();if(gt){ap.className="";ap.innerHTML=gt;return}if(V.s=="pinset"){ap.className="";ap.innerHTML=pinV("set");return}}
  if(ROLE=="boot"){ap.className="";ap.innerHTML="<div class=empty style=\"padding-top:30vh\"><b>Yükleniyor…</b></div>";return}
