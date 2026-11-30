@@ -865,16 +865,22 @@ function migAll(){var ch=0;S.kids.forEach(function(k){if((k.lv||0)>=2)return;
 var save1=save;save=function(){try{migAll();S.kids.forEach(track)}catch(e){}save1();schedTeam()};
 try{migAll()}catch(e){}
 /* --- grafik --- */
-function chartV(k){if(!k.wd)return "";var ds={},base=0,tot=0;
- Object.keys(k.wd).forEach(function(id){tot++;var d=k.wd[id];if(d=="0")base++;else ds[d]=(ds[d]||0)+1});
+/* Tamamlanan amaçlar: BEP'e alınmış ya da ders planında çalışılmış ve bağımsızlığa ulaşmış hedefler */
+function doneG(k){var s={};Object.keys(k.bep||{}).concat(Object.keys(k.pick||{})).forEach(function(id){if(mast(k,id))s[id]=1});
+ return Object.keys(s).sort(function(a,b){var x=(k.wd||{})[a]||"",y=(k.wd||{})[b]||"";return x<y?-1:x>y?1:0})}
+function chartV(k){var dl=doneG(k),ds={},base=0,tot=dl.length,wd=k.wd||{};
+ dl.forEach(function(id){var d=wd[id];if(!d||d=="0")base++;else ds[d]=(ds[d]||0)+1});
  var days=Object.keys(ds).sort(),t=today(),n30=0;days.forEach(function(d){if(dayDiff(d,t)<=30)n30+=ds[d]});
- var h="<h2>İlerleme</h2><p>Kazanılan amaç: <b>"+tot+"</b> · Son 30 günde: <b>"+n30+"</b></p>";
- if(days.length<2)return h+"<p class=\"mut noprint\">Grafik için en az iki farklı günde yeni amaç kazanılması gerekir. Kazanma tarihleri bugünden itibaren kaydedilir.</p>";
+ var h="<h2>İlerleme</h2><p>Tamamlanan amaç: <b>"+tot+"</b> · Son 30 günde: <b>"+n30+"</b></p>";
+ if(!tot)return h+"<p class=mut>Henüz tamamlanan amaç yok. BEP’teki ya da ders planındaki bir hedef bağımsızlığa ulaşınca burada görünür.</p>";
+ var g={},L="";dl.forEach(function(id){var ai=+id.split(/[-.]/)[0];(g[ai]=g[ai]||[]).push(id)});
+ Object.keys(g).sort(function(a,b){return a-b}).forEach(function(a){L+="<h3>"+E(nm(+a))+"</h3><ul>"+g[a].map(function(id){return "<li>✓ "+E(idTxt(id)||id)+(wd[id]&&wd[id]!="0"?" <span class=mut>("+D(wd[id])+")</span>":"")+"</li>"}).join("")+"</ul>"});
+ if(days.length<2)return h+L;
  var pts=[],c=base;days.forEach(function(d){c+=ds[d];pts.push([new Date(d).getTime(),c])});
  var x0=pts[0][0],x1=pts[pts.length-1][0],y1=c,W=320,H=140,P=26;
  var px=function(x){return P+(x1==x0?0:(x-x0)/(x1-x0))*(W-P-10)},py=function(y){return H-22-(y/y1)*(H-40)};
  var d="M"+P+","+py(base)+" "+pts.map(function(p){return "L"+px(p[0]).toFixed(1)+","+py(p[1]).toFixed(1)}).join(" ");
- return h+"<div class=noprint><svg viewBox=\"0 0 "+W+" "+H+"\" style=\"width:100%;height:auto;max-width:480px\" role=img aria-label=\"Kazanılan amaç sayısının zamanla artışı\"><line x1="+P+" y1="+(H-22)+" x2="+(W-10)+" y2="+(H-22)+" stroke=\"var(--bd)\"/><path d=\""+d+"\" fill=none stroke=\"var(--acc)\" stroke-width=3 stroke-linejoin=round stroke-linecap=round />"+pts.map(function(p){return "<circle cx="+px(p[0]).toFixed(1)+" cy="+py(p[1]).toFixed(1)+" r=3.5 fill=\"var(--acc)\"/>"}).join("")+"<text x=2 y=12 font-size=10 fill=\"var(--mut)\">"+y1+"</text><text x="+P+" y="+(H-6)+" font-size=10 fill=\"var(--mut)\">"+D(days[0])+"</text><text x="+(W-10)+" y="+(H-6)+" font-size=10 text-anchor=end fill=\"var(--mut)\">"+D(days[days.length-1])+"</text></svg></div>"}
+ return h+"<div class=noprint><svg viewBox=\"0 0 "+W+" "+H+"\" style=\"width:100%;height:auto;max-width:480px\" role=img aria-label=\"Kazanılan amaç sayısının zamanla artışı\"><line x1="+P+" y1="+(H-22)+" x2="+(W-10)+" y2="+(H-22)+" stroke=\"var(--bd)\"/><path d=\""+d+"\" fill=none stroke=\"var(--acc)\" stroke-width=3 stroke-linejoin=round stroke-linecap=round />"+pts.map(function(p){return "<circle cx="+px(p[0]).toFixed(1)+" cy="+py(p[1]).toFixed(1)+" r=3.5 fill=\"var(--acc)\"/>"}).join("")+"<text x=2 y=12 font-size=10 fill=\"var(--mut)\">"+y1+"</text><text x="+P+" y="+(H-6)+" font-size=10 fill=\"var(--mut)\">"+D(days[0])+"</text><text x="+(W-10)+" y="+(H-6)+" font-size=10 text-anchor=end fill=\"var(--mut)\">"+D(days[days.length-1])+"</text></svg></div>"+L}
 /* --- BEP özeti --- */
 function bepV(k){var t=today(),f=V.bf||(function(){var d=new Date();d.setMonth(d.getMonth()-3);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})(),e=V.bt||t;
  var h="<div class=sheet><h2>BEP</h2><p class=noprint><label style=\"display:flex;gap:8px;align-items:center\"><input type=checkbox data-sct=1"+(k.okul?" checked":"")+"> Okul bilgisi ekle (okulda kullanılacaksa)</label></p>";
@@ -883,11 +889,13 @@ function bepV(k){var t=today(),f=V.bf||(function(){var d=new Date();d.setMonth(d
  h+="<p>Dönem: <input type=date data-bd=f value=\""+f+"\" style=\"width:auto\"> – <input type=date data-bd=t value=\""+e+"\" style=\"width:auto\"></p>";
  var won=Object.keys(k.wd||{}).filter(function(id){var d=k.wd[id];return d!="0"&&d>=f&&d<=e}).sort(function(a,b){return k.wd[a]<k.wd[b]?-1:1});
  h+="<h3>Dönemde kazanılan amaçlar ("+won.length+")</h3>"+(won.length?"<ul>"+won.map(function(id){return "<li>"+E(idTxt(id))+" <span class=mut>("+D(k.wd[id])+")</span></li>"}).join("")+"</ul>":"<p class=mut>Bu dönemde kayıtlı kazanım yok.</p>");
- var g={};Object.keys(k.bep).forEach(function(id){if(mast(k,id)||k.res[id]=="+")return;var ai=+id.split(/[-.]/)[0];(g[ai]=g[ai]||[]).push(id)});
- var ks=Object.keys(g).sort(function(a,b){return a-b}),c=0;ks.forEach(function(a){c+=g[a].length});
- h+="<h3>Üzerinde çalışılan BEP hedefleri ("+c+")</h3>";
- ks.forEach(function(a){h+="<h3>"+E(nm(+a))+"</h3><ul>"+g[a].map(function(id){return "<li>"+E(idTxt(id)||id)+"</li>"}).join("")+"</ul>"});
- if(!c)h+="<p class=mut>Açık BEP hedefi yok.</p>";
+ var g={},dn={},c=0,cd=0;Object.keys(k.bep).forEach(function(id){if(mast(k,id)||k.res[id]=="+")return;var ai=+id.split(/[-.]/)[0];(g[ai]=g[ai]||[]).push(id);c++});
+ doneG(k).forEach(function(id){var ai=+id.split(/[-.]/)[0];(dn[ai]=dn[ai]||[]).push(id);cd++});
+ var ks=Object.keys(g).concat(Object.keys(dn)).filter(function(a,i,s){return s.indexOf(a)==i}).sort(function(a,b){return a-b});
+ h+="<h3>BEP hedefleri ("+c+" çalışılıyor"+(cd?" · "+cd+" tamamlandı":"")+")</h3>";
+ ks.forEach(function(a){h+="<h3>"+E(nm(+a))+"</h3>"+(g[a]?"<ul>"+g[a].map(function(id){return "<li>"+E(idTxt(id)||id)+"</li>"}).join("")+"</ul>":"");
+  if(dn[a])h+="<p class=mut style=\"margin:4px 0 2px;font-size:.85rem\">Tamamlandı · bağımsızlığa ulaştı</p><ul class=bepdn>"+dn[a].map(function(id){return "<li>✓ "+E(idTxt(id)||id)+(k.wd&&k.wd[id]&&k.wd[id]!="0"?" <span class=mut>("+D(k.wd[id])+")</span>":"")+"</li>"}).join("")+"</ul>"});
+ if(!c&&!cd)h+="<p class=mut>BEP hedefi yok.</p>";
  var nt=(k.notes||[]).filter(function(n){var d=new Date(n.at),s=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);return s>=f&&s<=e}).sort(function(a,b){return a.at-b.at});
  if(nt.length){h+="<h3>Ders notları</h3><ul>"+nt.map(function(n){return "<li>"+E(new Date(n.at).toLocaleDateString("tr-TR"))+": "+E(n.txt)+"</li>"}).join("")+"</ul>"}
  return h+"</div>"}
