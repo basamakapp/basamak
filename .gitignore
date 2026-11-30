@@ -8,6 +8,9 @@ www/
 # iç dokümantasyon: depo herkese açık olduğu için yalnızca yerelde tutulur
 docs/
 
+# Word dışa aktarımları ve karşılaştırma için katalog kopyası (yerelde kalır)
+disa-aktarim/
+
 # sunucu kodu ve yerel test verisi: depoya alınmaz
 basamak-server/
 *.db

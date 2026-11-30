@@ -159,6 +159,8 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{border-bottom:1
 .attb:has(input:checked){border-color:var(--acc);background:var(--soft);color:var(--acc)}
 .attb.no:has(input:checked){border-color:var(--warm);background:var(--warmbg);color:var(--warm)}
 .attn{margin-top:4px}
+.attt{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--warmbg)}
+.attt label.f{margin-top:0;color:var(--warm)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 4px}
 .tile{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:12px 6px;text-align:center}
 .tile b{display:block;font-family:var(--fd);font-size:1.6rem;color:var(--acc)}
@@ -1099,7 +1101,7 @@ var planV4=planV;planV=function(k){var sv=V.plan;if(k.cur)V.plan=1;var o;try{o=p
  return nS+hist+btn+gm+body};
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=psave]");if(!el)return;var k=kid();if(!k||!k.cur)return;
  var L=kidGoals(k),no=k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pmm});
- if(no&&!k.cur.neden){V.psOk=false;V.ps="";popMsg("Kaydedilemedi","Dersin neden yapılmadığını seç.");return}
+ if(no&&attMiss(k.cur)){V.psOk=false;V.ps="";popMsg("Kaydedilemedi",attMiss(k.cur));return}
  if(miss.length){V.pmiss=miss.map(function(d){return d.pid});V.psOk=false;V.ps="";popMsg("Kaydedilemedi",miss.length+" amaçta öğretim yöntemi seçilmedi. Eksik amaçlar kırmızı çizgiyle işaretlendi. Hepsine yöntem seçip tekrar Kaydet'e bas.")}
  else{V.pmiss=[];V.psOk=true;V.ps="✓ Ders planı kaydedildi.";k.cur.sv=Date.now();save()}},true);
 document.addEventListener("change",function(e){var el=e.target;if(!el.dataset||!el.dataset.pdt)return;var k=kid();if(!k||!k.cur)return;if(el.dataset.pdt=="d")k.cur.dt=el.value;else k.cur.tm=el.value;save()});
@@ -1112,9 +1114,9 @@ document.addEventListener("click",function(e){var el=e.target.closest("[data-a=p
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=gen]");if(!el)return;var k=kid();if(!k)return;V.gm="";
  if(k.cur){var L=kidGoals(k),no=k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pp});
   if(!k.cur.ders){V.gm="Yeni plan için önce bu dersin yapılıp yapılmadığını işaretle.";e.stopImmediatePropagation();R();return}
-  if(no&&!k.cur.neden){V.gm="Dersin neden yapılmadığını seç.";e.stopImmediatePropagation();R();return}
+  if(no&&attMiss(k.cur)){V.gm=attMiss(k.cur);e.stopImmediatePropagation();R();return}
   if(miss.length){V.gm="Yeni plan için önce mevcut plandaki tüm hedeflerin ilerleme durumunu işaretle. Eksik: "+miss.length+" hedef.";e.stopImmediatePropagation();R();return}
-  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:k.cur.ders,neden:no?k.cur.neden:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
+  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:k.cur.ders,neden:no?attN(k.cur.neden):"",telafi:no&&k.cur.telafi?k.cur.telafi:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
   if(!no)L.forEach(function(d){var q=(k.pm||{})[d.pid];if(q){delete q.p;delete q.auto}})}
  k.cur={at:Date.now(),dt:today()};save()},true);
 /* ===== Amaç metni düzenleme ===== */
@@ -1331,23 +1333,35 @@ var profVc=profV;profV=function(){var o=profVc();if(!cdOn())return o;var f=V.cf|
   "<p style=\"display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0\"><button class=p data-a=c_login"+(V.cb?" disabled":"")+">Giriş yap</button><button data-a=c_reg"+(V.cb?" disabled":"")+">Hesap aç</button><button data-a=c_rst>Şifremi unuttum</button></p>"}
  h+="</div>";var i=o.indexOf("<h2>Hesap ve güvenlik</h2>"),j=i<0?-1:o.indexOf("<h2>",i+10);if(j<0)j=o.lastIndexOf("</div>");return o.slice(0,j)+h+o.slice(j)};
 if(cdIn())setTimeout(cdSync,1500);
-/* ===== Devam: ders yapıldı / yapılmadı ve nedeni =====
-   Etkin ders planında k.cur.ders = "var" | "yok", k.cur.neden = NDN anahtarı. Yeni plana geçerken geçmişe (k.hist) taşınır. */
-var NDN={ogretmen:"Öğretmenden kaynaklı",rapor:"Öğrenci raporlu",habersiz:"Öğrenci haber vermeden gelmedi"};
-function attTxt(c){if(!c||!c.ders)return "";return c.ders=="var"?"Ders yapıldı":"Ders yapılmadı"+(c.neden&&NDN[c.neden]?" — "+NDN[c.neden]:"")}
-function attV(k){var c=k.cur||{},h="<div class=att><label class=f>Ders durumu</label><div class=attg>";
+/* ===== Devam: ders yapıldı / yapılmadı, nedeni ve telafi günü =====
+   Etkin ders planında k.cur.ders = "var" | "yok", k.cur.neden = "ogretmen" | "ogrenci", ders yapılmadıysa (iki nedende de) k.cur.telafi = "YYYY-AA-GG".
+   Yeni plana geçerken geçmişe (k.hist) taşınır. 1. sürümdeki "rapor" ve "habersiz" kayıtları öğrenciden kaynaklı sayılır (attN). */
+var NDN={ogretmen:"Öğretmenden kaynaklı",ogrenci:"Öğrenciden kaynaklı"};
+function attN(n){return n=="rapor"||n=="habersiz"?"ogrenci":n}
+function attTxt(c){if(!c||!c.ders)return "";if(c.ders=="var")return "Ders yapıldı";var n=attN(c.neden);
+ return "Ders yapılmadı"+(NDN[n]?" — "+NDN[n]:"")+(c.telafi?" · Telafi: "+D(c.telafi):"")}
+/* Eksik bilgi varsa kullanıcıya gösterilecek uyarı, yoksa "" */
+function attMiss(c){if(!c||c.ders!="yok")return "";var n=attN(c.neden);if(!n)return "Dersin neden yapılmadığını seç.";if(!c.telafi)return "Yapılmayan ders için telafi gününü belirt.";return ""}
+function attV(k){var c=k.cur||{},n=attN(c.neden),h="<div class=att><label class=f>Ders durumu</label><div class=attg>";
  [["var","Ders yapıldı"],["yok","Ders yapılmadı"]].forEach(function(x){h+="<label class=\"attb"+(x[0]=="yok"?" no":"")+"\"><input type=radio name=attd data-att=ders value="+x[0]+(c.ders==x[0]?" checked":"")+"> "+x[1]+"</label>"});
  h+="</div>";
- if(c.ders=="yok"){h+="<div class=attn><label class=f>Neden yapılmadı?</label>";Object.keys(NDN).forEach(function(n){h+="<label class=prl><input type=radio name=attn data-att=neden value="+n+(c.neden==n?" checked":"")+"> "+NDN[n]+"</label>"});h+="</div>"}
+ if(c.ders=="yok"){h+="<div class=attn><label class=f>Neden yapılmadı?</label><div class=attg>";Object.keys(NDN).forEach(function(x){h+="<label class=attb><input type=radio name=attn data-att=neden value="+x+(n==x?" checked":"")+"> "+NDN[x]+"</label>"});h+="</div>";
+  if(NDN[n])h+="<div class=attt><label class=f for=atttel>Telafi günü</label><input type=date id=atttel data-att=telafi value=\""+E(c.telafi||"")+"\" style=\"width:auto\">"+(c.telafi?"":"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.85rem\">Telafi dersinin yapılacağı günü seç.</p>")+"</div>";
+  h+="</div>"}
  return h+"</div>"}
-function attStats(k){var s={var:0,yok:0,ogretmen:0,rapor:0,habersiz:0};(k.hist||[]).concat(k.cur&&k.cur.ders?[k.cur]:[]).forEach(function(c){if(c.ders=="var")s.var++;else if(c.ders=="yok"){s.yok++;if(s[c.neden]!==undefined)s[c.neden]++}});return s}
+function attStats(k){var s={var:0,yok:0,ogretmen:0,ogrenci:0,tel:[]},t=today();(k.hist||[]).concat(k.cur&&k.cur.ders?[k.cur]:[]).forEach(function(c){if(c.ders=="var")s.var++;else if(c.ders=="yok"){s.yok++;var n=attN(c.neden);if(s[n]!==undefined)s[n]++;if(c.telafi&&c.telafi>=t)s.tel.push(c.telafi)}});s.tel.sort();return s}
 function attSumV(k){var s=attStats(k);if(!s.var&&!s.yok)return "";
  return "<div class=card><b>Devam</b><div class=tiles style=\"margin:10px 0 0\"><div class=tile><b>"+s.var+"</b><small>Yapılan ders</small></div><div class=tile><b style=\"color:var(--warm)\">"+s.yok+"</b><small>Yapılmayan</small></div><div class=tile><b>"+(s.var+s.yok?Math.round(100*s.var/(s.var+s.yok)):0)+"%</b><small>Gerçekleşme</small></div></div>"+
-  (s.yok?"<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">"+Object.keys(NDN).filter(function(n){return s[n]}).map(function(n){return E(NDN[n])+": <b>"+s[n]+"</b>"}).join(" · ")+"</p>":"")+"</div>"}
+  (s.yok?"<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">"+Object.keys(NDN).filter(function(n){return s[n]}).map(function(n){return E(NDN[n])+": <b>"+s[n]+"</b>"}).join(" · ")+"</p>":"")+
+  (s.tel.length?"<p style=\"margin:8px 0 0;font-size:.88rem\">Yaklaşan telafi: <b>"+s.tel.map(D).map(E).join(", ")+"</b></p>":"")+"</div>"}
 var planVatt=planV;planV=function(k){var o=planVatt(k);if(!k.cur)return o;var i=o.indexOf("data-pdt=t");if(i<0)return o;var j=o.indexOf("</p>",i);if(j<0)return o;j+=4;
  return o.slice(0,j)+attV(k)+(k.cur.ders=="yok"?"<p class=\"note noprint\">Ders yapılmadığı için bu planda ilerleme işaretlemen gerekmiyor. Yeni ders planına geçebilirsin.</p>":"")+o.slice(j)};
 document.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.att)return;var k=kid();if(!k||!k.cur)return;e.stopPropagation();
- if(t.dataset.att=="ders"){k.cur.ders=t.value;if(t.value=="var")delete k.cur.neden}else k.cur.neden=t.value;V.gm="";save();R()},true);
+ var a=t.dataset.att;
+ if(a=="ders"){k.cur.ders=t.value;if(t.value=="var"){delete k.cur.neden;delete k.cur.telafi}}
+ else if(a=="neden")k.cur.neden=t.value;
+ else if(a=="telafi"){if(t.value)k.cur.telafi=t.value;else delete k.cur.telafi}
+ V.gm="";save();R()},true);
 
 /* ===== Kurum: üyelik, roller ve kurum amaç formu =====
    Roller sunucuda denetlenir (bkz. sunucu orgApi). Kurum sahibi: her şey. Müdür: öğretmen ekleme/çıkarma; amaç formu yalnızca sahibi izin verdiyse.
