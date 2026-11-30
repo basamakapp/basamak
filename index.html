@@ -1100,7 +1100,7 @@ var planV4=planV;planV=function(k){var sv=V.plan;if(k.cur)V.plan=1;var o;try{o=p
  if(k.cur)body=after+"<h2>Amaçları seç</h2><p class=mut style=\"margin:0 0 8px;font-size:.88rem\">Plana almak istediğin amaçları işaretle. Seçtiklerin yukarıdaki ders planına eklenir.</p>"+wonFold(chooser);
  return nS+hist+btn+gm+body};
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=psave]");if(!el)return;var k=kid();if(!k||!k.cur)return;
- var L=kidGoals(k),no=k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pmm});
+ var L=kidGoals(k),no=attOn()&&k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pmm});
  if(no&&attMiss(k.cur)){V.psOk=false;V.ps="";popMsg("Kaydedilemedi",attMiss(k.cur));return}
  if(miss.length){V.pmiss=miss.map(function(d){return d.pid});V.psOk=false;V.ps="";popMsg("Kaydedilemedi",miss.length+" amaçta öğretim yöntemi seçilmedi. Eksik amaçlar kırmızı çizgiyle işaretlendi. Hepsine yöntem seçip tekrar Kaydet'e bas.")}
  else{V.pmiss=[];V.psOk=true;V.ps="✓ Ders planı kaydedildi.";k.cur.sv=Date.now();save()}},true);
@@ -1108,15 +1108,15 @@ document.addEventListener("change",function(e){var el=e.target;if(!el.dataset||!
 function popMsg(t,m){var old=document.getElementById("popmsg");if(old)old.remove();var d=document.createElement("div");d.id="popmsg";d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
  d.innerHTML="<div style=\"background:var(--card,#fff);color:var(--ink,#111);max-width:360px;width:100%;border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.35)\"><h3 style=\"margin:0 0 8px\">"+E(t)+"</h3><p style=\"margin:0 0 16px;line-height:1.5\">"+E(m)+"</p><button class=p id=popok style=\"width:100%\">Tamam</button></div>";
  document.body.appendChild(d);var c=function(){d.remove()};d.addEventListener("click",function(ev){if(ev.target===d)c()});d.querySelector("#popok").addEventListener("click",c)}
-document.addEventListener("click",function(e){var el=e.target.closest("[data-a=print]");if(!el||el.dataset.bep)return;var sh=el.closest(".sheet");if(!sh||!sh.querySelector("li[data-pid]"))return;var k=kid();if(!k||!k.cur||k.cur.ders=="yok")return;
+document.addEventListener("click",function(e){var el=e.target.closest("[data-a=print]");if(!el||el.dataset.bep)return;var sh=el.closest(".sheet");if(!sh||!sh.querySelector("li[data-pid]"))return;var k=kid();if(!k||!k.cur||(attOn()&&k.cur.ders=="yok"))return;
  var miss=kidGoals(k).filter(function(d){return !d.pmm});if(!miss.length)return;e.stopPropagation();e.preventDefault();V.pmiss=miss.map(function(d){return d.pid});
  popMsg("PDF oluşturulamadı",miss.length+" amaçta öğretim yöntemi seçilmedi. Önce hepsine yöntem seç.");R()},true);
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=gen]");if(!el)return;var k=kid();if(!k)return;V.gm="";
- if(k.cur){var L=kidGoals(k),no=k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pp});
-  if(!k.cur.ders){V.gm="Yeni plan için önce bu dersin yapılıp yapılmadığını işaretle.";e.stopImmediatePropagation();R();return}
+ if(k.cur){var on=attOn(),L=kidGoals(k),no=on&&k.cur.ders=="yok",miss=no?[]:L.filter(function(d){return !d.pp});
+  if(on&&!k.cur.ders){V.gm="Yeni plan için önce bu dersin yapılıp yapılmadığını işaretle.";e.stopImmediatePropagation();R();return}
   if(no&&attMiss(k.cur)){V.gm=attMiss(k.cur);e.stopImmediatePropagation();R();return}
   if(miss.length){V.gm="Yeni plan için önce mevcut plandaki tüm hedeflerin ilerleme durumunu işaretle. Eksik: "+miss.length+" hedef.";e.stopImmediatePropagation();R();return}
-  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:k.cur.ders,neden:no?attN(k.cur.neden):"",telafi:no&&k.cur.telafi?k.cur.telafi:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
+  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:on?k.cur.ders:"",neden:no?attN(k.cur.neden):"",telafi:no&&k.cur.telafi?k.cur.telafi:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
   if(!no)L.forEach(function(d){var q=(k.pm||{})[d.pid];if(q){delete q.p;delete q.auto}})}
  k.cur={at:Date.now(),dt:today()};save()},true);
 /* ===== Amaç metni düzenleme ===== */
@@ -1153,7 +1153,7 @@ document.addEventListener("click",function(e){var el=e.target.closest("[data-a=e
  else if(a=="etsv"){var v=(document.getElementById("etxt")||{}).value;v=(v||"").trim();if(v){if(id in ORIG||v!=idTxt(id)){setTxt(id,v)}V.et=null;save()}}},true);
 /* ===== Yeni giriş ekranı ===== */
 function ldate(ms){var d=new Date(ms);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
-function pendCnt(k){if(!k.cur||k.cur.ders=="yok")return 0;try{return kidGoals(k).filter(function(d){return !d.pp}).length}catch(e){return 0}}
+function pendCnt(k){if(!k.cur||(attOn()&&k.cur.ders=="yok"))return 0;try{return kidGoals(k).filter(function(d){return !d.pp}).length}catch(e){return 0}}
 listV=function(){var grs={};S.kids.forEach(function(k){if(k.grp)grs[k.grp]=1});var gl=Object.keys(grs),t=today(),hr=new Date().getHours();
  var info=S.kids.map(function(k){return {k:k,pend:pendCnt(k),st:k.act?dayDiff(k.act,t):-1}});
  var nPend=info.filter(function(x){return x.pend>0}).length,nToday=info.filter(function(x){return x.st==0}).length;
@@ -1350,11 +1350,13 @@ function attV(k){var c=k.cur||{},n=attN(c.neden),h="<div class=att><label class=
   h+="</div>"}
  return h+"</div>"}
 function attStats(k){var s={var:0,yok:0,ogretmen:0,ogrenci:0,tel:[]},t=today();(k.hist||[]).concat(k.cur&&k.cur.ders?[k.cur]:[]).forEach(function(c){if(c.ders=="var")s.var++;else if(c.ders=="yok"){s.yok++;var n=attN(c.neden);if(s[n]!==undefined)s[n]++;if(c.telafi&&c.telafi>=t)s.tel.push(c.telafi)}});s.tel.sort();return s}
-function attSumV(k){var s=attStats(k);if(!s.var&&!s.yok)return "";
+/* Özellik açık mı? Kuruma bağlıysa kurumun ayarı (ORGF.cfg.att; sahibi ya da yetkili müdür değiştirir), değilse öğretmenin kendi ayarı (S.cfg.att). Varsayılan: açık. */
+function attOn(){var c=(typeof ORG!="undefined"&&ORG&&ORGF)?ORGF.cfg:S.cfg;return !(c&&c.att===false)}
+function attSumV(k){if(!attOn())return "";var s=attStats(k);if(!s.var&&!s.yok)return "";
  return "<div class=card><b>Devam</b><div class=tiles style=\"margin:10px 0 0\"><div class=tile><b>"+s.var+"</b><small>Yapılan ders</small></div><div class=tile><b style=\"color:var(--warm)\">"+s.yok+"</b><small>Yapılmayan</small></div><div class=tile><b>"+(s.var+s.yok?Math.round(100*s.var/(s.var+s.yok)):0)+"%</b><small>Gerçekleşme</small></div></div>"+
   (s.yok?"<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">"+Object.keys(NDN).filter(function(n){return s[n]}).map(function(n){return E(NDN[n])+": <b>"+s[n]+"</b>"}).join(" · ")+"</p>":"")+
   (s.tel.length?"<p style=\"margin:8px 0 0;font-size:.88rem\">Yaklaşan telafi: <b>"+s.tel.map(D).map(E).join(", ")+"</b></p>":"")+"</div>"}
-var planVatt=planV;planV=function(k){var o=planVatt(k);if(!k.cur)return o;var i=o.indexOf("data-pdt=t");if(i<0)return o;var j=o.indexOf("</p>",i);if(j<0)return o;j+=4;
+var planVatt=planV;planV=function(k){var o=planVatt(k);if(!k.cur||!attOn())return o;var i=o.indexOf("data-pdt=t");if(i<0)return o;var j=o.indexOf("</p>",i);if(j<0)return o;j+=4;
  return o.slice(0,j)+attV(k)+(k.cur.ders=="yok"?"<p class=\"note noprint\">Ders yapılmadığı için bu planda ilerleme işaretlemen gerekmiyor. Yeni ders planına geçebilirsin.</p>":"")+o.slice(j)};
 document.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.att)return;var k=kid();if(!k||!k.cur)return;e.stopPropagation();
  var a=t.dataset.att;
@@ -1400,7 +1402,7 @@ function orgV(){var h="<h2>Kurum</h2><div class=card>";
   "<label class=f>Kurum adı</label><div class=mrow><input type=text data-of=name value=\""+E(f.name||"")+"\" placeholder=\"Örn. Umut Özel Eğitim Merkezi\"><button class=p data-a=o_new"+(OGB?" disabled":"")+">Oluştur</button></div>"+
   "<label class=f>Davet kodu</label><div class=mrow><input type=text data-of=code value=\""+E(f.code||"")+"\" placeholder=\"8 haneli kod\" autocapitalize=characters autocomplete=off><button data-a=o_join"+(OGB?" disabled":"")+">Katıl</button></div>"}
  else{var mgr=me.role!="ogretmen";
-  h+="<p style=\"margin:0;font-size:1.05rem\"><b>"+E(ORG.org.name)+"</b></p><p style=\"margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap\"><span class=chip>"+orgRole(me.role)+"</span>"+(me.form?"<span class=\"chip g\">Amaçları düzenleyebilir</span>":"")+"</p>";
+  h+="<p style=\"margin:0;font-size:1.05rem\"><b>"+E(ORG.org.name)+"</b></p><p style=\"margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap\"><span class=chip>"+orgRole(me.role)+"</span>"+(me.form?"<span class=\"chip g\">Amaç ve ayar yetkisi</span>":"")+"</p>";
   if(mgr)h+="<label class=f>Davet kodu</label><div class=mrow><input type=text readonly aria-label=\"Davet kodu\" value=\""+E(ORG.org.code||"")+"\" style=\"font-weight:700;letter-spacing:.14em\"><button data-a=o_code>Yeni kod</button></div><p class=mut style=\"font-size:.8rem;margin:6px 0 0\">Öğretmenler bu kodla katılır. Yeni kod oluşturursan eskisi geçersiz olur.</p>";
   if(me.form)h+="<p class=mut style=\"font-size:.85rem;margin:12px 0 0\">Kurum amaç formunu, herhangi bir öğrencinin <b>Değerlendirme</b> sekmesinde “Kurum formunu düzenle” ile değiştirebilirsin.</p>";
   h+="<p style=\"display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0\">"+(me.role=="owner"?(V.od?"<button class=p data-a=o_dely style=\"background:var(--bad);border-color:var(--bad)\">Evet, kurumu sil</button><button data-a=o_deln>Vazgeç</button>":"<button data-a=o_del>Kurumu sil</button>"):(V.ol?"<button class=p data-a=o_leavey>Evet, ayrıl</button><button data-a=o_leaven>Vazgeç</button>":"<button data-a=o_leave>Kurumdan ayrıl</button>"))+"</p>"+
@@ -1413,13 +1415,24 @@ function orgV(){var h="<h2>Kurum</h2><div class=card>";
    h+="<div class=row"+(i==0?" style=\"border-top:0;padding-top:0\"":"")+"><div><b>"+E(m.name||m.email)+"</b>"+(self?" <small class=mut>(sen)</small>":"")+"<br><small class=mut>"+E(m.email)+"</small></div><div class=ctl>";
    if(m.role=="owner")h+="<span class=chip>Kurum sahibi</span>";
    else if(own){h+="<select data-orl="+m.uid+" style=\"width:auto\" aria-label=\"Rol\"><option value=ogretmen"+(m.role=="ogretmen"?" selected":"")+">Öğretmen</option><option value=mudur"+(m.role=="mudur"?" selected":"")+">Müdür</option></select>";
-    if(m.role=="mudur")h+="<label><input type=checkbox data-ogl="+m.uid+(m.goals?" checked":"")+"> Amaçları düzenleyebilir</label>"}
-   else h+="<span class=\"chip g\">"+orgRole(m.role)+(m.role=="mudur"&&m.goals?" · amaç düzenler":"")+"</span>";
+    if(m.role=="mudur")h+="<label><input type=checkbox data-ogl="+m.uid+(m.goals?" checked":"")+"> Amaçları ve ayarları düzenleyebilir</label>"}
+   else h+="<span class=\"chip g\">"+orgRole(m.role)+(m.role=="mudur"&&m.goals?" · amaç ve ayar yetkili":"")+"</span>";
    if(canRm)h+=V.orm==m.uid?"<button class=p data-a=o_rmy data-u="+m.uid+" style=\"background:var(--bad);border-color:var(--bad)\">Evet, çıkar</button><button data-a=o_rmn>Vazgeç</button>":"<button data-a=o_rm data-u="+m.uid+">Kurumdan çıkar</button>";
    h+="</div></div>"});
   h+="</div>"}
  return h}
 var profVorg=profV;profV=function(){var o=profVorg();if(!cdOn())return o;var i=o.indexOf("<h2>Bulut hesabı</h2>"),j=i<0?o.indexOf("<h2>Görünüm</h2>"):o.indexOf("<h2>",i+10);if(j<0)j=o.lastIndexOf("</div>");return o.slice(0,j)+orgV()+o.slice(j)};
+/* Profil › Ders devamı: özelliği açıp kapatma. Kurumda yalnızca sahibi ve yetkili müdür değiştirebilir (sunucu da /org/form'da denetler). */
+function attCfgV(){var inOrg=!!(ORG&&ORGF),can=inOrg?orgCanForm():true,on=attOn();
+ var h="<h2>Ders devamı</h2><div class=card><label class=prl style=\"margin:0!important;"+(can?"":"opacity:.6;cursor:default")+"\"><input type=checkbox data-attcfg=1"+(on?" checked":"")+(can?"":" disabled")+"> <span><b>Ders yapıldı / yapılmadı takibi</b><br><small class=mut>Ders planında dersin yapılıp yapılmadığı, nedeni ve telafi günü sorulur; öğrenci özetinde devam kartı görünür.</small></span></label>";
+ if(inOrg)h+="<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">"+(can?"Bu ayar <b>"+E(orgName())+"</b> kurumundaki bütün öğretmenler için geçerlidir.":"Bu ayarı kurumun (<b>"+E(orgName())+"</b>) belirler. Yalnızca kurum sahibi ya da yetkili müdür değiştirebilir.")+"</p>";
+ else h+="<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">Kapatırsan daha önce girilen devam kayıtları silinmez; yeniden açınca geri gelir.</p>";
+ return h+"</div>"}
+var profVatt=profV;profV=function(){var o=profVatt(),i=o.indexOf("<h2>Görünüm</h2>");if(i<0)i=o.lastIndexOf("</div>");return o.slice(0,i)+attCfgV()+o.slice(i)};
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.dataset||!t.dataset.attcfg)return;e.stopPropagation();
+ if(ORG&&ORGF){if(!orgCanForm()){t.checked=attOn();return}ORGF.cfg=ORGF.cfg||{};ORGF.cfg.att=t.checked;ORG.dirty=1;ogSv();orgPush()}
+ else{S.cfg=S.cfg||{};S.cfg.att=t.checked;save()}
+ R()},true);
 document.addEventListener("input",function(e){var t=e.target;if(t&&t.dataset&&t.dataset.of){V.of=V.of||{};V.of[t.dataset.of]=t.value}},true);
 document.addEventListener("change",function(e){var t=e.target;if(!t||!t.dataset)return;
  if(t.dataset.orl){e.stopPropagation();ogDo("/org/member",{uid:+t.dataset.orl,role:t.value})}
