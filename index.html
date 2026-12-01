@@ -1093,15 +1093,15 @@ function wonFold(html){var d=document.createElement("div");d.innerHTML=html;
   dt.appendChild(sm);c.parentNode.insertBefore(dt,h);dt.appendChild(c);h.remove()});
  return d.innerHTML}
 var planV4=planV;planV=function(k){var sv=V.plan;if(k.cur)V.plan=1;var o;try{o=planV4(k)}finally{V.plan=sv}
- var nS=notesV(k),H=(k.hist||[]).slice().reverse(),hist="";
- if(H.length)hist="<details class=acc data-rk=hist><summary>Önceki ders planları <small class=mut>"+H.length+"</small></summary>"+H.map(function(h){var key="hist"+h.at;return "<details class=\"acc sub\" data-rk=\""+key+"\""+(V.ro&&V.ro[key]?" open":"")+"><summary>"+E((h.dt?new Date(h.dt+"T12:00"):new Date(h.at)).toLocaleDateString("tr-TR"))+(h.tm?" "+E(h.tm):"")+" <small class=mut>"+(h.items||[]).length+" amaç</small>"+(h.ders=="yok"?" <span class=\"chip warn\">Yapılmadı</span>":"")+"</summary>"+(h.ders?"<p style=\"margin:6px 0 0;font-size:.88rem\"><b>"+E(attTxt(h))+"</b></p>":"")+"<ul class=rs>"+(h.items||[]).map(function(x){return "<li>"+E(idTxt(x.id)||x.id)+" — <b>"+E(x.p||"işaretlenmedi")+"</b></li>"}).join("")+"</ul><p class=noprint style=\"margin:8px 0 0\"><button class=fdel data-a=pdel data-k=\""+E(String(h.at))+"\">"+(V.pdel==String(h.at)?"Emin misin? Silmek için tekrar dokun":"Bu planı sil")+"</button></p></details>"}).join("")+"</details>";
+ var nS=notesV(k),H=(k.hist||[]).slice().sort(function(a,b){return pSort(a)<pSort(b)?1:-1}),hist="",PL=pLast(k);
+ if(H.length)hist="<details class=acc data-rk=hist><summary>Önceki ders planları <small class=mut>"+H.length+"</small></summary>"+H.map(function(h){var key="hist"+h.at;return "<details class=\"acc sub\" data-rk=\""+key+"\""+(V.ro&&V.ro[key]?" open":"")+"><summary>"+E((h.dt?new Date(h.dt+"T12:00"):new Date(h.at)).toLocaleDateString("tr-TR"))+(h.tm?" "+E(h.tm):"")+" <small class=mut>"+(h.items||[]).length+" amaç</small>"+(h.ders=="yok"?" <span class=\"chip warn\">Yapılmadı</span>":"")+"</summary>"+(h.ders?"<p style=\"margin:6px 0 0;font-size:.88rem\"><b>"+E(attTxt(h))+"</b></p>":"")+"<ul class=rs>"+(h.items||[]).map(function(x){return "<li>"+E(idTxt(x.id)||x.id)+" — <b>"+E(x.p||"işaretlenmedi")+"</b></li>"}).join("")+"</ul>"+(PL===String(h.at)?"<p class=noprint style=\"margin:8px 0 0\"><button class=fdel data-a=pdel data-k=\""+E(String(h.at))+"\">"+(V.pdel==String(h.at)?"Emin misin? Silmek için tekrar dokun":"Bu planı sil")+"</button></p>":"")+"</details>"}).join("")+"<p class=\"mut noprint\" style=\"margin:8px 0 0;font-size:.82rem\">Planlar en ileri tarihliden geriye doğru silinebilir; yalnızca en yeni planda “sil” düğmesi görünür.</p></details>";
  var rest=o.indexOf(nS)==0?o.slice(nS.length):o,bi=rest.indexOf("<p><button class=p data-a=gen>");
  if(bi<0)return nS+hist+rest;
  var be=rest.indexOf("</button></p>",bi)+13,chooser=rest.slice(0,bi),btn=rest.slice(bi,be),after=rest.slice(be);
  btn=btn.replace("Ders planı oluştur (",k.cur?"Yeni ders planı oluştur (":"Ders planı oluştur (");
  var gm=V.gm?"<p class=note>"+E(V.gm)+"</p>":"";
  var body="";
- var sb="<p class=noprint style=\"display:flex;gap:8px;flex-wrap:wrap;margin:0\"><button class=p data-a=psave>Kaydet</button> <button data-a=print>Yazdır / PDF</button>"+(k.cur?" <button class=fdel data-a=pdel data-k=cur>"+(V.pdel=="cur"?"Emin misin? Silmek için tekrar dokun":"Planı sil")+"</button>":"")+"</p>"+(V.ps?"<p class=\""+(V.psOk?"mut":"note")+" noprint\" style=\"margin:8px 0 0\">"+E(V.ps)+"</p>":"")+((k.cur&&k.cur.sv)?"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.82rem\">Son kaydedilen: "+E(new Date(k.cur.sv).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}))+"</p>":"");
+ var sb="<p class=noprint style=\"display:flex;gap:8px;flex-wrap:wrap;margin:0\"><button class=p data-a=psave>Kaydet</button> <button data-a=print>Yazdır / PDF</button>"+(k.cur&&pLast(k)=="cur"?" <button class=fdel data-a=pdel data-k=cur>"+(V.pdel=="cur"?"Emin misin? Silmek için tekrar dokun":"Planı sil")+"</button>":"")+"</p>"+(V.ps?"<p class=\""+(V.psOk?"mut":"note")+" noprint\" style=\"margin:8px 0 0\">"+E(V.ps)+"</p>":"")+((k.cur&&k.cur.sv)?"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.82rem\">Son kaydedilen: "+E(new Date(k.cur.sv).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}))+"</p>":"");
  after=after.replace("<p class=noprint><button data-a=print>Yazdır / PDF</button></p>",sb);
  after=after.replace("Tarih: <input type=date style=\"width:auto\">","Tarih: <input type=date data-pdt=d value=\""+E((k.cur&&k.cur.dt)||today())+"\" style=\"width:auto\"> Saat: <input type=time data-pdt=t value=\""+E((k.cur&&k.cur.tm)||"")+"\" style=\"width:auto\">");
  (V.pmiss||[]).forEach(function(id){after=after.replace("<li data-pid=\""+E(id)+"\"","<li class=miss data-pid=\""+E(id)+"\"")});
@@ -1114,9 +1114,12 @@ document.addEventListener("click",function(e){var el=e.target.closest("[data-a=p
  else{V.pmiss=[];V.psOk=true;V.ps="✓ Ders planı kaydedildi.";k.cur.sv=Date.now();save()}},true);
 /* Ders planı silme (iki dokunuşla). Etkin plan silinince bu plana ait ilerleme işaretleri (pm.p) temizlenir; seçili amaçlar ve yöntemler kalır.
    Önceki plan silinince geçmişten (ve devam istatistiklerinden) çıkar. */
+/* Planlar tarih sırasıyla, en ileri tarihliden geriye doğru silinir: yalnızca en yeni planın (tarih, eşitse oluşturulma) silme düğmesi görünür. */
+function pSort(c){var d=c.dt||(c.at>1e11?new Date(c.at).toISOString().slice(0,10):"");return d+"|"+String(c.at||0).padStart(15,"0")}
+function pLast(k){var best=null,bk="";if(k.cur){best="cur";bk=pSort(k.cur)}(k.hist||[]).forEach(function(h){var s=pSort(h);if(best===null||s>bk){best=String(h.at);bk=s}});return best}
 document.addEventListener("click",function(e){var el=e.target.closest("[data-a=pdel]");
  if(!el){if(V.pdel&&e.target.closest("button,[data-a]")){V.pdel=""}return}
- e.stopImmediatePropagation();var k=kid();if(!k)return;var key=el.dataset.k;
+ e.stopImmediatePropagation();var k=kid();if(!k)return;var key=el.dataset.k;if(key!==pLast(k)){V.pdel="";R();return}
  if(V.pdel!==key){V.pdel=key;R();return}
  V.pdel="";
  if(key=="cur"){if(!k.cur)return;Object.keys(k.pm||{}).forEach(function(id){var q=k.pm[id];if(q.auto&&k.prog[id]=="k")delete k.prog[id];delete q.p;delete q.auto});delete k.cur;V.ps="";V.gm="";V.pmiss=[];V.plan=0}
