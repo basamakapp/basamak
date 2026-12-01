@@ -1094,14 +1094,14 @@ function wonFold(html){var d=document.createElement("div");d.innerHTML=html;
  return d.innerHTML}
 var planV4=planV;planV=function(k){var sv=V.plan;if(k.cur)V.plan=1;var o;try{o=planV4(k)}finally{V.plan=sv}
  var nS=notesV(k),H=(k.hist||[]).slice().reverse(),hist="";
- if(H.length)hist="<details class=acc data-rk=hist><summary>Önceki ders planları <small class=mut>"+H.length+"</small></summary>"+H.map(function(h){var key="hist"+h.at;return "<details class=\"acc sub\" data-rk=\""+key+"\""+(V.ro&&V.ro[key]?" open":"")+"><summary>"+E((h.dt?new Date(h.dt+"T12:00"):new Date(h.at)).toLocaleDateString("tr-TR"))+(h.tm?" "+E(h.tm):"")+" <small class=mut>"+(h.items||[]).length+" amaç</small>"+(h.ders=="yok"?" <span class=\"chip warn\">Yapılmadı</span>":"")+"</summary>"+(h.ders?"<p style=\"margin:6px 0 0;font-size:.88rem\"><b>"+E(attTxt(h))+"</b></p>":"")+"<ul class=rs>"+(h.items||[]).map(function(x){return "<li>"+E(idTxt(x.id)||x.id)+" — <b>"+E(x.p||"işaretlenmedi")+"</b></li>"}).join("")+"</ul></details>"}).join("")+"</details>";
+ if(H.length)hist="<details class=acc data-rk=hist><summary>Önceki ders planları <small class=mut>"+H.length+"</small></summary>"+H.map(function(h){var key="hist"+h.at;return "<details class=\"acc sub\" data-rk=\""+key+"\""+(V.ro&&V.ro[key]?" open":"")+"><summary>"+E((h.dt?new Date(h.dt+"T12:00"):new Date(h.at)).toLocaleDateString("tr-TR"))+(h.tm?" "+E(h.tm):"")+" <small class=mut>"+(h.items||[]).length+" amaç</small>"+(h.ders=="yok"?" <span class=\"chip warn\">Yapılmadı</span>":"")+"</summary>"+(h.ders?"<p style=\"margin:6px 0 0;font-size:.88rem\"><b>"+E(attTxt(h))+"</b></p>":"")+"<ul class=rs>"+(h.items||[]).map(function(x){return "<li>"+E(idTxt(x.id)||x.id)+" — <b>"+E(x.p||"işaretlenmedi")+"</b></li>"}).join("")+"</ul><p class=noprint style=\"margin:8px 0 0\"><button class=fdel data-a=pdel data-k=\""+E(String(h.at))+"\">"+(V.pdel==String(h.at)?"Emin misin? Silmek için tekrar dokun":"Bu planı sil")+"</button></p></details>"}).join("")+"</details>";
  var rest=o.indexOf(nS)==0?o.slice(nS.length):o,bi=rest.indexOf("<p><button class=p data-a=gen>");
  if(bi<0)return nS+hist+rest;
  var be=rest.indexOf("</button></p>",bi)+13,chooser=rest.slice(0,bi),btn=rest.slice(bi,be),after=rest.slice(be);
  btn=btn.replace("Ders planı oluştur (",k.cur?"Yeni ders planı oluştur (":"Ders planı oluştur (");
  var gm=V.gm?"<p class=note>"+E(V.gm)+"</p>":"";
  var body="";
- var sb="<p class=noprint style=\"display:flex;gap:8px;flex-wrap:wrap;margin:0\"><button class=p data-a=psave>Kaydet</button> <button data-a=print>Yazdır / PDF</button></p>"+(V.ps?"<p class=\""+(V.psOk?"mut":"note")+" noprint\" style=\"margin:8px 0 0\">"+E(V.ps)+"</p>":"")+((k.cur&&k.cur.sv)?"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.82rem\">Son kaydedilen: "+E(new Date(k.cur.sv).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}))+"</p>":"");
+ var sb="<p class=noprint style=\"display:flex;gap:8px;flex-wrap:wrap;margin:0\"><button class=p data-a=psave>Kaydet</button> <button data-a=print>Yazdır / PDF</button>"+(k.cur?" <button class=fdel data-a=pdel data-k=cur>"+(V.pdel=="cur"?"Emin misin? Silmek için tekrar dokun":"Planı sil")+"</button>":"")+"</p>"+(V.ps?"<p class=\""+(V.psOk?"mut":"note")+" noprint\" style=\"margin:8px 0 0\">"+E(V.ps)+"</p>":"")+((k.cur&&k.cur.sv)?"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.82rem\">Son kaydedilen: "+E(new Date(k.cur.sv).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}))+"</p>":"");
  after=after.replace("<p class=noprint><button data-a=print>Yazdır / PDF</button></p>",sb);
  after=after.replace("Tarih: <input type=date style=\"width:auto\">","Tarih: <input type=date data-pdt=d value=\""+E((k.cur&&k.cur.dt)||today())+"\" style=\"width:auto\"> Saat: <input type=time data-pdt=t value=\""+E((k.cur&&k.cur.tm)||"")+"\" style=\"width:auto\">");
  (V.pmiss||[]).forEach(function(id){after=after.replace("<li data-pid=\""+E(id)+"\"","<li class=miss data-pid=\""+E(id)+"\"")});
@@ -1112,6 +1112,21 @@ document.addEventListener("click",function(e){var el=e.target.closest("[data-a=p
  if(no&&attMiss(k.cur)){V.psOk=false;V.ps="";popMsg("Kaydedilemedi",attMiss(k.cur));return}
  if(miss.length){V.pmiss=miss.map(function(d){return d.pid});V.psOk=false;V.ps="";popMsg("Kaydedilemedi",miss.length+" amaçta öğretim yöntemi seçilmedi. Eksik amaçlar kırmızı çizgiyle işaretlendi. Hepsine yöntem seçip tekrar Kaydet'e bas.")}
  else{V.pmiss=[];V.psOk=true;V.ps="✓ Ders planı kaydedildi.";k.cur.sv=Date.now();save()}},true);
+/* Ders planı silme (iki dokunuşla). Etkin plan silinince bu plana ait ilerleme işaretleri (pm.p) temizlenir; seçili amaçlar ve yöntemler kalır.
+   Önceki plan silinince geçmişten (ve devam istatistiklerinden) çıkar. */
+document.addEventListener("click",function(e){var el=e.target.closest("[data-a=pdel]");
+ if(!el){if(V.pdel&&e.target.closest("button,[data-a]")){V.pdel=""}return}
+ e.stopImmediatePropagation();var k=kid();if(!k)return;var key=el.dataset.k;
+ if(V.pdel!==key){V.pdel=key;R();return}
+ V.pdel="";
+ if(key=="cur"){if(!k.cur)return;Object.keys(k.pm||{}).forEach(function(id){var q=k.pm[id];if(q.auto&&k.prog[id]=="k")delete k.prog[id];delete q.p;delete q.auto});delete k.cur;V.ps="";V.gm="";V.pmiss=[];V.plan=0}
+ else k.hist=(k.hist||[]).filter(function(h){return String(h.at)!==key});
+ save();R()},true);
+/* Ders yapıldı işaretliyken ilerlemesi eksik plan, tarihi ileri alınarak yeni dersin planı gibi kullanılamaz */
+document.addEventListener("change",function(e){var el=e.target;if(!el.dataset||el.dataset.pdt!="d")return;var k=kid();if(!k||!k.cur)return;
+ var old=k.cur.dt||"";if(!el.value||!old||el.value<=old||!attOn()||k.cur.ders!="var")return;
+ var miss=kidGoals(k).filter(function(d){return !d.pp});if(!miss.length)return;
+ e.stopImmediatePropagation();el.value=old;popMsg("Tarih değiştirilemedi","Bu derste "+miss.length+" hedefin ilerleme durumu işaretlenmedi. Önce hepsini işaretle; sonraki ders için “Yeni ders planı oluştur”u kullan.")},true);
 document.addEventListener("change",function(e){var el=e.target;if(!el.dataset||!el.dataset.pdt)return;var k=kid();if(!k||!k.cur)return;if(el.dataset.pdt=="d")k.cur.dt=el.value;else k.cur.tm=el.value;save()});
 function popMsg(t,m){var old=document.getElementById("popmsg");if(old)old.remove();var d=document.createElement("div");d.id="popmsg";d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
  d.innerHTML="<div style=\"background:var(--card,#fff);color:var(--ink,#111);max-width:360px;width:100%;border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.35)\"><h3 style=\"margin:0 0 8px\">"+E(t)+"</h3><p style=\"margin:0 0 16px;line-height:1.5\">"+E(m)+"</p><button class=p id=popok style=\"width:100%\">Tamam</button></div>";
@@ -1124,7 +1139,7 @@ document.addEventListener("click",function(e){var el=e.target.closest("[data-a=g
   if(on&&!k.cur.ders){V.gm="Yeni plan için önce bu dersin yapılıp yapılmadığını işaretle.";e.stopImmediatePropagation();R();return}
   if(no&&attMiss(k.cur)){V.gm=attMiss(k.cur);e.stopImmediatePropagation();R();return}
   if(miss.length){V.gm="Yeni plan için önce mevcut plandaki tüm hedeflerin ilerleme durumunu işaretle. Eksik: "+miss.length+" hedef.";e.stopImmediatePropagation();R();return}
-  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:on?k.cur.ders:"",neden:no?attN(k.cur.neden):"",telafi:no&&k.cur.telafi?k.cur.telafi:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
+  k.hist=k.hist||[];k.hist.push({at:(k.cur&&k.cur.at)||Date.now(),dt:(k.cur&&k.cur.dt)||"",tm:(k.cur&&k.cur.tm)||"",ders:on?k.cur.ders:"",neden:no?attN(k.cur.neden):"",rapor:no&&attN(k.cur.neden)=="ogrenci"?attR(k.cur):"",telafi:no&&attTel(k.cur)&&k.cur.telafi?k.cur.telafi:"",items:L.map(function(d){return {id:d.pid,p:no?"":d.pp,m:d.pmm||""}})});
   if(!no)L.forEach(function(d){var q=(k.pm||{})[d.pid];if(q){delete q.p;delete q.auto}})}
  k.cur={at:Date.now(),dt:today()};save()},true);
 /* ===== Amaç metni düzenleme ===== */
@@ -1342,22 +1357,29 @@ var profVc=profV;profV=function(){var o=profVc();if(!cdOn())return o;var f=V.cf|
  h+="</div>";var i=o.indexOf("<h2>Hesap ve güvenlik</h2>"),j=i<0?-1:o.indexOf("<h2>",i+10);if(j<0)j=o.lastIndexOf("</div>");return o.slice(0,j)+h+o.slice(j)};
 if(cdIn())setTimeout(cdSync,1500);
 /* ===== Devam: ders yapıldı / yapılmadı, nedeni ve telafi günü =====
-   Etkin ders planında k.cur.ders = "var" | "yok", k.cur.neden = "ogretmen" | "ogrenci", ders yapılmadıysa (iki nedende de) k.cur.telafi = "YYYY-AA-GG".
+   Etkin ders planında k.cur.ders = "var" | "yok", k.cur.neden = "ogretmen" | "ogrenci", öğrenciden kaynaklıysa k.cur.rapor = "var" | "yok".
+   Telafi günü (k.cur.telafi = "YYYY-AA-GG") öğretmenden kaynaklıysa ve raporlu öğrenci devamsızlığında zorunlu; raporsuzda sorulmaz (attTel).
    Yeni plana geçerken geçmişe (k.hist) taşınır. 1. sürümdeki "rapor" ve "habersiz" kayıtları öğrenciden kaynaklı sayılır (attN). */
 var NDN={ogretmen:"Öğretmenden kaynaklı",ogrenci:"Öğrenciden kaynaklı"};
 function attN(n){return n=="rapor"||n=="habersiz"?"ogrenci":n}
-function attTxt(c){if(!c||!c.ders)return "";if(c.ders=="var")return "Ders yapıldı";var n=attN(c.neden);
- return "Ders yapılmadı"+(NDN[n]?" — "+NDN[n]:"")+(c.telafi?" · Telafi: "+D(c.telafi):"")}
+/* Öğrenciden kaynaklıysa raporu var mı: c.rapor = "var" | "yok". Eski "rapor"/"habersiz" kayıtlarından türetilir. */
+function attR(c){return c.rapor||(c.neden=="rapor"?"var":c.neden=="habersiz"?"yok":"")}
+/* Telafi günü gerekir mi: öğretmenden kaynaklıysa her zaman, öğrenciden kaynaklıysa yalnızca raporu varsa */
+function attTel(c){var n=attN(c.neden);return n=="ogretmen"||(n=="ogrenci"&&attR(c)=="var")}
+function attTxt(c){if(!c||!c.ders)return "";if(c.ders=="var")return "Ders yapıldı";var n=attN(c.neden),r=n=="ogrenci"?attR(c):"";
+ return "Ders yapılmadı"+(NDN[n]?" — "+NDN[n]:"")+(r=="var"?" (raporlu)":r=="yok"?" (raporsuz)":"")+(c.telafi&&attTel(c)?" · Telafi: "+D(c.telafi):"")}
 /* Eksik bilgi varsa kullanıcıya gösterilecek uyarı, yoksa "" */
-function attMiss(c){if(!c||c.ders!="yok")return "";var n=attN(c.neden);if(!n)return "Dersin neden yapılmadığını seç.";if(!c.telafi)return "Yapılmayan ders için telafi gününü belirt.";return ""}
+function attMiss(c){if(!c||c.ders!="yok")return "";var n=attN(c.neden);if(!n)return "Dersin neden yapılmadığını seç.";
+ if(n=="ogrenci"&&!attR(c))return "Öğrencinin raporu olup olmadığını seç.";if(attTel(c)&&!c.telafi)return "Yapılmayan ders için telafi gününü belirt.";return ""}
 function attV(k){var c=k.cur||{},n=attN(c.neden),h="<div class=att><label class=f>Ders durumu</label><div class=attg>";
  [["var","Ders yapıldı"],["yok","Ders yapılmadı"]].forEach(function(x){h+="<label class=\"attb"+(x[0]=="yok"?" no":"")+"\"><input type=radio name=attd data-att=ders value="+x[0]+(c.ders==x[0]?" checked":"")+"> "+x[1]+"</label>"});
  h+="</div>";
  if(c.ders=="yok"){h+="<div class=attn><label class=f>Neden yapılmadı?</label><div class=attg>";Object.keys(NDN).forEach(function(x){h+="<label class=attb><input type=radio name=attn data-att=neden value="+x+(n==x?" checked":"")+"> "+NDN[x]+"</label>"});h+="</div>";
-  if(NDN[n])h+="<div class=attt><label class=f for=atttel>Telafi günü</label><input type=date id=atttel data-att=telafi value=\""+E(c.telafi||"")+"\" style=\"width:auto\">"+(c.telafi?"":"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.85rem\">Telafi dersinin yapılacağı günü seç.</p>")+"</div>";
+  if(n=="ogrenci"){var r=attR(c);h+="<div class=attn><label class=f>Öğrencinin raporu var mı?</label><div class=attg>"+[["var","Raporu var"],["yok","Raporu yok"]].map(function(x){return "<label class=attb><input type=radio name=attr data-att=rapor value="+x[0]+(r==x[0]?" checked":"")+"> "+x[1]+"</label>"}).join("")+"</div>"+(r=="yok"?"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.85rem\">Raporsuz devamsızlıkta telafi dersi verilmez.</p>":"")+"</div>"}
+  if(attTel(c))h+="<div class=attt><label class=f for=atttel>Telafi günü</label><input type=date id=atttel data-att=telafi value=\""+E(c.telafi||"")+"\" style=\"width:auto\">"+(c.telafi?"":"<p class=\"mut noprint\" style=\"margin:6px 0 0;font-size:.85rem\">Telafi dersinin yapılacağı günü seç.</p>")+"</div>";
   h+="</div>"}
  return h+"</div>"}
-function attStats(k){var s={var:0,yok:0,ogretmen:0,ogrenci:0,tel:[]},t=today();(k.hist||[]).concat(k.cur&&k.cur.ders?[k.cur]:[]).forEach(function(c){if(c.ders=="var")s.var++;else if(c.ders=="yok"){s.yok++;var n=attN(c.neden);if(s[n]!==undefined)s[n]++;if(c.telafi&&c.telafi>=t)s.tel.push(c.telafi)}});s.tel.sort();return s}
+function attStats(k){var s={var:0,yok:0,ogretmen:0,ogrenci:0,tel:[]},t=today();(k.hist||[]).concat(k.cur&&k.cur.ders?[k.cur]:[]).forEach(function(c){if(c.ders=="var")s.var++;else if(c.ders=="yok"){s.yok++;var n=attN(c.neden);if(s[n]!==undefined)s[n]++;if(c.telafi&&c.telafi>=t&&attTel(c))s.tel.push(c.telafi)}});s.tel.sort();return s}
 /* Özellik açık mı? Kuruma bağlıysa kurumun ayarı (ORGF.cfg.att; sahibi ya da yetkili müdür değiştirir), değilse öğretmenin kendi ayarı (S.cfg.att). Varsayılan: açık. */
 function attOn(){var c=(typeof ORG!="undefined"&&ORG&&ORGF)?ORGF.cfg:S.cfg;return !(c&&c.att===false)}
 function attSumV(k){if(!attOn())return "";var s=attStats(k);if(!s.var&&!s.yok)return "";
@@ -1368,8 +1390,9 @@ var planVatt=planV;planV=function(k){var o=planVatt(k);if(!k.cur||!attOn())retur
  return o.slice(0,j)+attV(k)+(k.cur.ders=="yok"?"<p class=\"note noprint\">Ders yapılmadığı için bu planda ilerleme işaretlemen gerekmiyor. Yeni ders planına geçebilirsin.</p>":"")+o.slice(j)};
 document.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.att)return;var k=kid();if(!k||!k.cur)return;e.stopPropagation();
  var a=t.dataset.att;
- if(a=="ders"){k.cur.ders=t.value;if(t.value=="var"){delete k.cur.neden;delete k.cur.telafi}}
- else if(a=="neden")k.cur.neden=t.value;
+ if(a=="ders"){k.cur.ders=t.value;if(t.value=="var"){delete k.cur.neden;delete k.cur.telafi;delete k.cur.rapor}}
+ else if(a=="neden"){k.cur.neden=t.value;if(t.value!="ogrenci")delete k.cur.rapor}
+ else if(a=="rapor"){k.cur.rapor=t.value;k.cur.neden="ogrenci";if(t.value=="yok")delete k.cur.telafi}
  else if(a=="telafi"){if(t.value)k.cur.telafi=t.value;else delete k.cur.telafi}
  V.gm="";save();R()},true);
 
@@ -1432,7 +1455,7 @@ function orgV(){var h="<h2>Kurum</h2><div class=card>";
 var profVorg=profV;profV=function(){var o=profVorg();if(!cdOn())return o;var i=o.indexOf("<h2>Bulut hesabı</h2>"),j=i<0?o.indexOf("<h2>Görünüm</h2>"):o.indexOf("<h2>",i+10);if(j<0)j=o.lastIndexOf("</div>");return o.slice(0,j)+orgV()+o.slice(j)};
 /* Profil › Ders devamı: özelliği açıp kapatma. Kurumda yalnızca sahibi ve yetkili müdür değiştirebilir (sunucu da /org/form'da denetler). */
 function attCfgV(){var inOrg=!!(ORG&&ORGF),can=inOrg?orgCanForm():true,on=attOn();
- var h="<h2>Ders devamı</h2><div class=card><label class=prl style=\"margin:0!important;"+(can?"":"opacity:.6;cursor:default")+"\"><input type=checkbox data-attcfg=1"+(on?" checked":"")+(can?"":" disabled")+"> <span><b>Ders yapıldı / yapılmadı takibi</b><br><small class=mut>Ders planında dersin yapılıp yapılmadığı, nedeni ve telafi günü sorulur; öğrenci özetinde devam kartı görünür.</small></span></label>";
+ var h="<h2>Ders devamı</h2><div class=card><label class=prl style=\"margin:0!important;"+(can?"":"opacity:.6;cursor:default")+"\"><input type=checkbox data-attcfg=1"+(on?" checked":"")+(can?"":" disabled")+"> <span><b>Ders yapıldı / yapılmadı takibi</b><br><small class=mut>Ders planında dersin yapılıp yapılmadığı, nedeni, öğrencinin raporu ve telafi günü sorulur; öğrenci özetinde devam kartı görünür.</small></span></label>";
  if(inOrg)h+="<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">"+(can?"Bu ayar <b>"+E(orgName())+"</b> kurumundaki bütün öğretmenler için geçerlidir.":"Bu ayarı kurumun (<b>"+E(orgName())+"</b>) belirler. Yalnızca kurum sahibi ya da yetkili müdür değiştirebilir.")+"</p>";
  else h+="<p class=mut style=\"margin:10px 0 0;font-size:.85rem\">Kapatırsan daha önce girilen devam kayıtları silinmez; yeniden açınca geri gelir.</p>";
  return h+"</div>"}
